@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Strawberry Row Harvest Robot</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Three.js and OrbitControls via Import Maps -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-logo">
+        <span class="logo-icon">▲</span>
+        <h1>Strawberry Row Harvest Robot</h1>
+      </div>
+      <p class="header-subtitle">Two-pole cable robot for autonomous strawberry harvesting</p>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <main class="dashboard-grid">
+      
+      <!-- Panel 1: Parameter Control -->
+      <section class="panel glassmorphism" id="control-panel">
+        <div class="panel-header">
+          <h2>Field & Robot Parameters</h2>
+        </div>
+        <div class="panel-body">
+          <!-- Workspace Dimensions -->
+          <div class="parameter-group">
+            <h3>Workspace Dimensions</h3>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Plantation Row Length</span>
+                <span class="value-display"><span id="val-width">10.0</span> m</span>
+              </div>
+              <input type="range" id="param-width" min="2" max="300" step="1" value="10">
+            </div>
+          </div>
+
+          <!-- Height Parameters -->
+          <div class="parameter-group">
+            <h3>Height Configurations</h3>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Pole Height / Upper Pulley</span>
+                <span class="value-display"><span id="val-mount-height">6.0</span> m</span>
+              </div>
+              <input type="range" id="param-mount-height" min="1" max="150" step="1" value="6">
+            </div>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Robot Chassis Height</span>
+                <span class="value-display"><span id="val-robot-height">1.0</span> m</span>
+              </div>
+              <input type="range" id="param-robot-height" min="0.1" max="149" step="0.5" value="1.0">
+            </div>
+          </div>
+
+          <!-- Physical Parameters -->
+          <div class="parameter-group">
+            <h3>Physical Properties</h3>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Robot Mass</span>
+                <span class="value-display"><span id="val-mass">50</span> kg</span>
+              </div>
+              <input type="range" id="param-mass" min="5" max="500" step="5" value="50">
+            </div>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Minimum Pretension</span>
+                <span class="value-display"><span id="val-pretension">20</span> N</span>
+              </div>
+              <input type="range" id="param-pretension" min="0" max="200" step="5" value="20">
+            </div>
+          </div>
+
+          <!-- Robot Position Parameters -->
+          <div class="parameter-group">
+            <h3>Robot Position Along Row</h3>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Row Position</span>
+                <span class="value-display"><span id="val-pos-x">5.0</span> m</span>
+              </div>
+              <input type="range" id="param-pos-x" min="0.1" max="300" step="0.1" value="5.0">
+            </div>
+            <div class="slider-container">
+              <div class="slider-label">
+                <span>Plantation Row</span>
+                <span class="value-display">Row <span id="val-row-index">3</span> of 5</span>
+              </div>
+              <input type="range" id="param-row-index" min="1" max="5" step="1" value="3">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 2: 3D Viewport -->
+      <section class="panel glassmorphism" id="viewport-panel">
+        <div class="panel-header">
+          <h2>Live Harvesting View</h2>
+          <div class="panel-actions">
+            <button id="btn-reset-cam" class="btn-secondary">Reset Camera</button>
+          </div>
+        </div>
+        <div class="panel-body viewport-container">
+          <div id="three-canvas-container"></div>
+          <aside class="wrist-camera-card" aria-label="Robot wrist camera">
+            <div class="wrist-camera-header"><span>WRIST CAMERA · LEFT GRIPPER</span><span id="arm-target-readout">READY</span></div>
+            <div id="wrist-camera-container"></div>
+            <div class="wrist-camera-crosshair" aria-hidden="true"></div>
+          </aside>
+          <div class="viewport-overlay">
+            <div class="control-tip">A/D: row travel · W/S: raise/lower · Q/E: change row · I/J/K/L: move gripper · Space: pick</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 3: Live Telemetry & Tensions -->
+      <section class="panel glassmorphism" id="telemetry-panel">
+        <div class="panel-header">
+          <h2>Live Cable Telemetry</h2>
+        </div>
+        <div class="panel-body">
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <div class="metric-title">Max Cable Tension</div>
+              <div class="metric-value" id="val-max-tension">-- N</div>
+              <div class="metric-sub" id="val-max-tension-kg">-- kgf</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title">Strawberries Picked</div>
+              <div class="metric-value harvest-count" id="val-picked-count">0</div>
+              <div class="metric-sub" id="val-harvest-status">Move close to the row</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-title">Total Vertical Lift</div>
+              <div class="metric-value" id="val-total-lift">-- N</div>
+              <div class="metric-sub" id="val-total-weight">Weight: -- N</div>
+            </div>
+          </div>
+
+          <div class="tension-bars-container">
+            <h3>Winch Cable Tensions</h3>
+            
+            <div class="tension-bar-row">
+              <div class="cable-label">Left Pole Winch</div>
+              <div class="bar-outer">
+                <div class="bar-inner" id="bar-c1" style="width: 0%"></div>
+              </div>
+              <div class="cable-value" id="val-c1">-- N</div>
+            </div>
+
+            <div class="tension-bar-row">
+              <div class="cable-label">Right Pole Winch</div>
+              <div class="bar-outer">
+                <div class="bar-inner" id="bar-c2" style="width: 0%"></div>
+              </div>
+              <div class="cable-value" id="val-c2">-- N</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel 4: Heatmap & Navigation -->
+      <section class="panel glassmorphism" id="heatmap-panel">
+        <div class="panel-header">
+          <h2>Row Position & Height Map</h2>
+        </div>
+        <div class="panel-body heatmap-container">
+          <div class="heatmap-canvas-wrapper">
+            <canvas id="heatmap-canvas"></canvas>
+          </div>
+          <div class="heatmap-legend">
+            <div class="legend-bar"></div>
+            <div class="legend-labels">
+              <span>Low (Pretension)</span>
+              <span>Medium</span>
+              <span>High Tension</span>
+              <span>Unfeasible (Slack)</span>
+            </div>
+          </div>
+          <p class="legend-description">Click or drag to place the robot. Lower the chassis near the plants to engage the two picking arms.</p>
+        </div>
+      </section>
+
+      <!-- Panel 5: Analytics Charts -->
+      <section class="panel glassmorphism" id="charts-panel">
+        <div class="panel-header">
+          <h2>Tension Sensitivity Analysis</h2>
+        </div>
+        <div class="panel-body charts-grid">
+          <div class="chart-wrapper">
+            <h3>Tension vs. Mounting Height</h3>
+            <canvas id="chart-mount-height"></canvas>
+          </div>
+          <div class="chart-wrapper">
+            <h3>Tension vs. Robot Height</h3>
+            <canvas id="chart-robot-height"></canvas>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Footer / Theoretical explanation -->
+    <footer class="app-footer glassmorphism">
+      <h2>Mathematical & Physical Foundations</h2>
+      <div class="footer-content">
+        <div class="math-column">
+          <h3>Static Equilibrium</h3>
+          <p>For a 2-cable-driven parallel robot (Cable Cam) to remain static in a vertical 2D plane, the sum of forces acting on the robot must equal zero. We consider gravity and the tension from 2 cables:</p>
+          <p class="math-eq">$$\sum_{i=1}^{2} T_i \mathbf{u}_i + \mathbf{F}_g = \mathbf{0}$$</p>
+          <p>Where $T_i \ge 0$ is the tension in cable $i$, $\mathbf{u}_i$ is the unit vector pointing from the robot to mounting point $i$, and $\mathbf{F}_g = [0, -mg]^T$ is the gravitational force. This is expressed in matrix form as:</p>
+          <p class="math-eq">$$\mathbf{A} \mathbf{T} = \begin{bmatrix} 0 \\ mg \end{bmatrix}$$</p>
+          <p>where $\mathbf{A} \in \mathbb{R}^{2 \times 2}$ is the structure matrix.</p>
+        </div>
+        <div class="math-column">
+          <h3>Tension Resolution</h3>
+          <p>Because there are 2 cables supporting 2 degrees of freedom in the vertical plane (X and Z), the system is deterministically constrained (non-redundant). The tension vector is uniquely solved by:</p>
+          <p class="math-eq">$$\mathbf{T} = \mathbf{A}^{-1} \mathbf{b}$$</p>
+          <p>Where $\mathbf{b} = [0, mg]^T$. If either calculated tension is negative ($T_i < 0$), the configuration is unfeasible because cables cannot push. As the robot approaches the mounting height plane ($z \to H$), the cables become horizontal, causing the required tension to approach infinity.</p>
+        </div>
+      </div>
+      <div class="footer-copyright">
+        <p>&copy; 2026 Antigravity Lab. Built for interactive 2-pole CDPR analysis.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Main script -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.playwright-cli/
+__pycache__/
+*.pyc
+.vercel
+.git/
